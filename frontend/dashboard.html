@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Supplier Management System</title>
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="dashboard.html" class="nav-link active">Dashboard</a>
+                <a href="pages/suppliers.html" class="nav-link">Suppliers</a>
+                <a href="pages/contacts.html" class="nav-link">Contacts</a>
+                <a href="pages/products.html" class="nav-link">Products</a>
+                <a href="pages/seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <h1>Dashboard</h1>
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <h3 id="total-suppliers">-</h3>
+                <p>Total Suppliers</p>
+                <a href="pages/suppliers.html" class="stat-link">View All →</a>
+            </div>
+            <div class="stat-card">
+                <h3 id="active-suppliers">-</h3>
+                <p>Active Suppliers</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="total-contacts">-</h3>
+                <p>Total Contacts</p>
+                <a href="pages/contacts.html" class="stat-link">View All →</a>
+            </div>
+            <div class="stat-card">
+                <h3 id="total-products">-</h3>
+                <p>Total Products</p>
+                <a href="pages/products.html" class="stat-link">View All →</a>
+            </div>
+        </div>
+
+        <div class="dashboard-section">
+            <h2>Recent Suppliers</h2>
+            <div id="recent-suppliers" class="suppliers-grid">
+                <p class="loading">Loading...</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/utils.js"></script>
+    <script src="assets/js/suppliers.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                // Load suppliers
+                const suppliersResponse = await api.get(API_ENDPOINTS.suppliers.list);
+                const suppliers = suppliersResponse.data || [];
+                
+                document.getElementById('total-suppliers').textContent = suppliers.length;
+                document.getElementById('active-suppliers').textContent = 
+                    suppliers.filter(s => s.status === 'active').length;
+
+                // Show recent suppliers
+                const recentSuppliers = suppliers.slice(0, 6);
+                const container = document.getElementById('recent-suppliers');
+                if (recentSuppliers.length === 0) {
+                    container.innerHTML = '<p class="empty-state">No suppliers yet. <a href="pages/supplier-form.html">Add your first supplier</a></p>';
+                } else {
+                    container.innerHTML = recentSuppliers.map(supplier => `
+                        <div class="supplier-card">
+                            <h3>${supplier.name}</h3>
+                            ${getStatusBadge(supplier.status)}
+                            ${supplier.email ? `<p>${supplier.email}</p>` : ''}
+                            <div class="supplier-actions" style="margin-top: 1rem;">
+                                <a href="pages/supplier-form.html?id=${supplier._id}" class="btn btn-primary">Edit</a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Load contacts and products counts
+                let totalContacts = 0;
+                let totalProducts = 0;
+
+                // Load contacts and products for each supplier
+                for (const supplier of suppliers) {
+                    try {
+                        // Load contacts
+                        const contactsResponse = await api.get(API_ENDPOINTS.suppliers.contacts(supplier._id));
+                        totalContacts += (contactsResponse.data || []).length;
+
+                        // Load products
+                        const productsResponse = await api.get(API_ENDPOINTS.suppliers.products(supplier._id));
+                        totalProducts += (productsResponse.data || []).length;
+                    } catch (error) {
+                        console.error(`Error loading data for supplier ${supplier._id}:`, error);
+                    }
+                }
+
+                document.getElementById('total-contacts').textContent = totalContacts;
+                document.getElementById('total-products').textContent = totalProducts;
+            } catch (error) {
+                showAlert(error.message, 'error');
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>
+

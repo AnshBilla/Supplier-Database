@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add/Edit Supplier - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link">Suppliers</a>
+                <a href="contacts.html" class="nav-link">Contacts</a>
+                <a href="products.html" class="nav-link">Products</a>
+                <a href="seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h1 id="form-title">Add New Supplier</h1>
+            <a href="suppliers.html" class="btn btn-secondary">Cancel</a>
+        </div>
+
+        <form id="supplier-form" class="form-card">
+            <div class="form-section">
+                <h2>Basic Information</h2>
+                <div class="form-group">
+                    <label for="name">Supplier Name *</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone</label>
+                        <input type="tel" id="phone">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>Address</h2>
+                <div class="form-group">
+                    <label for="street">Street</label>
+                    <input type="text" id="street">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" id="city">
+                    </div>
+                    <div class="form-group">
+                        <label for="state">State</label>
+                        <input type="text" id="state">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="zip">ZIP Code</label>
+                        <input type="text" id="zip">
+                    </div>
+                    <div class="form-group">
+                        <label for="country">Country</label>
+                        <input type="text" id="country">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>Business Information</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="taxId">Tax ID</label>
+                        <input type="text" id="taxId">
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentTerms">Payment Terms</label>
+                        <input type="text" id="paymentTerms" placeholder="e.g., Net 30">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <select id="status">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notes</label>
+                    <textarea id="notes" rows="4"></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Supplier</button>
+                <a href="suppliers.html" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/suppliers.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Get supplier ID from URL if editing
+        const urlParams = new URLSearchParams(window.location.search);
+        const supplierId = urlParams.get('id');
+        let supplier = null;
+
+        // Load supplier if editing
+        if (supplierId) {
+            document.getElementById('form-title').textContent = 'Edit Supplier';
+            loadSupplier(supplierId).then(s => {
+                supplier = s;
+                if (supplier) {
+                    populateForm(supplier);
+                }
+            });
+        }
+
+        function populateForm(s) {
+            document.getElementById('name').value = s.name || '';
+            document.getElementById('email').value = s.email || '';
+            document.getElementById('phone').value = s.phone || '';
+            document.getElementById('street').value = s.address?.street || '';
+            document.getElementById('city').value = s.address?.city || '';
+            document.getElementById('state').value = s.address?.state || '';
+            document.getElementById('zip').value = s.address?.zip || '';
+            document.getElementById('country').value = s.address?.country || '';
+            document.getElementById('taxId').value = s.taxId || '';
+            document.getElementById('paymentTerms').value = s.paymentTerms || '';
+            document.getElementById('status').value = s.status || 'active';
+            document.getElementById('notes').value = s.notes || '';
+        }
+
+        document.getElementById('supplier-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const supplierData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value,
+                address: {
+                    street: document.getElementById('street').value,
+                    city: document.getElementById('city').value,
+                    state: document.getElementById('state').value,
+                    zip: document.getElementById('zip').value,
+                    country: document.getElementById('country').value
+                },
+                taxId: document.getElementById('taxId').value,
+                paymentTerms: document.getElementById('paymentTerms').value,
+                status: document.getElementById('status').value,
+                notes: document.getElementById('notes').value
+            };
+
+            const result = await saveSupplier(supplierData, supplierId);
+            if (result.success) {
+                window.location.href = 'suppliers.html';
+            }
+        });
+    </script>
+</body>
+</html>
+

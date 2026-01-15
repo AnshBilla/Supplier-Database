@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacts - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link">Suppliers</a>
+                <a href="contacts.html" class="nav-link active">Contacts</a>
+                <a href="products.html" class="nav-link">Products</a>
+                <a href="seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>All Contacts</h1>
+        </div>
+
+        <div id="contacts-list" class="contacts-grid">
+            <p class="loading">Loading contacts...</p>
+        </div>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/contacts.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Load all contacts from all suppliers
+        async function loadAllContacts() {
+            try {
+                // First get all suppliers
+                const suppliersResponse = await api.get(API_ENDPOINTS.suppliers.list);
+                const suppliers = suppliersResponse.data || [];
+                
+                // Load contacts for each supplier
+                const allContacts = [];
+                for (const supplier of suppliers) {
+                    try {
+                        const contactsResponse = await api.get(API_ENDPOINTS.suppliers.contacts(supplier._id));
+                        const contacts = contactsResponse.data || [];
+                        contacts.forEach(contact => {
+                            contact.supplierName = supplier.name;
+                            contact.supplierId = supplier._id;
+                        });
+                        allContacts.push(...contacts);
+                    } catch (error) {
+                        console.error(`Error loading contacts for supplier ${supplier._id}:`, error);
+                    }
+                }
+
+                renderAllContacts(allContacts);
+            } catch (error) {
+                showAlert(error.message, 'error');
+                document.getElementById('contacts-list').innerHTML = '<p class="error">Failed to load contacts</p>';
+            }
+        }
+
+        function renderAllContacts(contacts) {
+            const container = document.getElementById('contacts-list');
+            if (contacts.length === 0) {
+                container.innerHTML = '<p class="empty-state">No contacts found.</p>';
+                return;
+            }
+
+            container.innerHTML = contacts.map(contact => `
+                <div class="contact-card">
+                    <div class="contact-header">
+                        <h4>${contact.firstName} ${contact.lastName} ${contact.isPrimary ? '<span class="badge badge-primary">Primary</span>' : ''}</h4>
+                        <p class="supplier-name"><a href="supplier-detail.html?id=${contact.supplierId}">${contact.supplierName}</a></p>
+                    </div>
+                    <div class="contact-info">
+                        ${contact.position ? `<p><strong>Position:</strong> ${contact.position}</p>` : ''}
+                        ${contact.email ? `<p><strong>Email:</strong> <a href="mailto:${contact.email}">${contact.email}</a></p>` : ''}
+                        ${contact.phone ? `<p><strong>Phone:</strong> <a href="tel:${contact.phone}">${contact.phone}</a></p>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        loadAllContacts();
+    </script>
+</body>
+</html>
+

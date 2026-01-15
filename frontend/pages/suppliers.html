@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suppliers - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link active">Suppliers</a>
+                <a href="contacts.html" class="nav-link">Contacts</a>
+                <a href="products.html" class="nav-link">Products</a>
+                <a href="seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>Suppliers</h1>
+            <a href="supplier-form.html" class="btn btn-primary">Add New Supplier</a>
+        </div>
+
+        <div class="filters">
+            <input type="text" id="search-input" placeholder="Search suppliers..." class="form-control">
+            <select id="status-filter" class="form-control">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="pending">Pending</option>
+            </select>
+            <button onclick="applyFilters()" class="btn btn-primary">Filter</button>
+        </div>
+
+        <div id="suppliers-list" class="suppliers-grid">
+            <p class="loading">Loading suppliers...</p>
+        </div>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/suppliers.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Load suppliers on page load
+        loadSuppliers();
+
+        function applyFilters() {
+            const search = document.getElementById('search-input').value;
+            const status = document.getElementById('status-filter').value;
+            loadSuppliers({ search, status });
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById('search-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                applyFilters();
+            }
+        });
+    </script>
+</body>
+</html>
+

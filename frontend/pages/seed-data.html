@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seed Database - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link">Suppliers</a>
+                <a href="contacts.html" class="nav-link">Contacts</a>
+                <a href="products.html" class="nav-link">Products</a>
+                <a href="seed-data.html" class="nav-link active">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>Database Seeding</h1>
+        </div>
+
+        <div class="seed-container">
+            <div class="seed-card">
+                <h2>Seed Dummy Data</h2>
+                <p>This will populate your database with sample data including:</p>
+                <ul class="seed-list">
+                    <li>5 Suppliers</li>
+                    <li>8 Contacts</li>
+                    <li>14 Products</li>
+                </ul>
+                <p class="warning-text">⚠️ This will add data to your existing database. Existing data will not be deleted.</p>
+                <button id="seed-btn" onclick="seedDatabase()" class="btn btn-primary btn-large">
+                    <span id="seed-btn-text">Seed Database</span>
+                    <span id="seed-btn-loading" style="display: none;">Seeding...</span>
+                </button>
+                <div id="seed-result" class="seed-result"></div>
+            </div>
+
+            <div class="seed-card danger-card">
+                <h2>Clear All Data</h2>
+                <p>This will permanently delete all your suppliers, contacts, and products.</p>
+                <p class="warning-text">⚠️ <strong>Warning:</strong> This action cannot be undone!</p>
+                <button id="clear-btn" onclick="clearDatabase()" class="btn btn-danger btn-large">
+                    <span id="clear-btn-text">Clear All Data</span>
+                    <span id="clear-btn-loading" style="display: none;">Clearing...</span>
+                </button>
+                <div id="clear-result" class="seed-result"></div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>About Seeding</h3>
+            <p>The seed data includes realistic sample suppliers, contacts, and products that you can use to test the system. After seeding, you can:</p>
+            <ul>
+                <li>View and edit the sample suppliers</li>
+                <li>Explore the contact management features</li>
+                <li>Browse the product catalog</li>
+                <li>Test all CRUD operations</li>
+            </ul>
+        </div>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        async function seedDatabase() {
+            const btn = document.getElementById('seed-btn');
+            const btnText = document.getElementById('seed-btn-text');
+            const btnLoading = document.getElementById('seed-btn-loading');
+            const resultDiv = document.getElementById('seed-result');
+
+            // Disable button and show loading
+            btn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline';
+            resultDiv.innerHTML = '';
+
+            try {
+                const response = await api.post('/api/seed', {});
+                
+                if (response.success) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>Success!</strong> Database seeded successfully.<br>
+                            Added: ${response.data.suppliers} suppliers, ${response.data.contacts} contacts, ${response.data.products} products.
+                        </div>
+                    `;
+                    showAlert('Database seeded successfully!', 'success');
+                    
+                    // Redirect to suppliers page after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = 'suppliers.html';
+                    }, 2000);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                showAlert(error.message, 'error');
+            } finally {
+                // Re-enable button
+                btn.disabled = false;
+                btnText.style.display = 'inline';
+                btnLoading.style.display = 'none';
+            }
+        }
+
+        async function clearDatabase() {
+            if (!confirmDelete('Are you sure you want to delete ALL your data? This action cannot be undone!')) {
+                return;
+            }
+
+            const btn = document.getElementById('clear-btn');
+            const btnText = document.getElementById('clear-btn-text');
+            const btnLoading = document.getElementById('clear-btn-loading');
+            const resultDiv = document.getElementById('clear-result');
+
+            // Disable button and show loading
+            btn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline';
+            resultDiv.innerHTML = '';
+
+            try {
+                const response = await api.delete('/api/seed');
+                
+                if (response.success) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>Success!</strong> All data has been cleared.
+                        </div>
+                    `;
+                    showAlert('All data cleared successfully', 'success');
+                    
+                    // Redirect to dashboard after 2 seconds
+                    setTimeout(() => {
+                        window.location.href = '../dashboard.html';
+                    }, 2000);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+                showAlert(error.message, 'error');
+            } finally {
+                // Re-enable button
+                btn.disabled = false;
+                btnText.style.display = 'inline';
+                btnLoading.style.display = 'none';
+            }
+        }
+    </script>
+    <style>
+        .seed-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .seed-card {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .seed-card h2 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            color: var(--dark-text);
+        }
+
+        .seed-card p {
+            color: var(--light-text);
+            margin-bottom: 1rem;
+        }
+
+        .seed-list {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+            color: var(--light-text);
+        }
+
+        .seed-list li {
+            margin: 0.5rem 0;
+        }
+
+        .warning-text {
+            color: var(--warning-color);
+            font-weight: 500;
+            margin: 1rem 0;
+        }
+
+        .danger-card {
+            border: 2px solid var(--danger-color);
+        }
+
+        .danger-card h2 {
+            color: var(--danger-color);
+        }
+
+        .btn-large {
+            padding: 1rem 2rem;
+            font-size: 1.125rem;
+            margin-top: 1rem;
+            width: 100%;
+        }
+
+        .seed-result {
+            margin-top: 1.5rem;
+        }
+
+        .info-section {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .info-section h3 {
+            margin-top: 0;
+            color: var(--dark-text);
+        }
+
+        .info-section ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            color: var(--light-text);
+        }
+
+        .info-section li {
+            margin: 0.5rem 0;
+        }
+
+        @media (max-width: 768px) {
+            .seed-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>
+

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link">Suppliers</a>
+                <a href="contacts.html" class="nav-link">Contacts</a>
+                <a href="products.html" class="nav-link active">Products</a>
+                <a href="seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h1>All Products</h1>
+        </div>
+
+        <div id="products-list" class="products-grid">
+            <p class="loading">Loading products...</p>
+        </div>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/products.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Load all products from all suppliers
+        async function loadAllProducts() {
+            try {
+                // First get all suppliers
+                const suppliersResponse = await api.get(API_ENDPOINTS.suppliers.list);
+                const suppliers = suppliersResponse.data || [];
+                
+                // Load products for each supplier
+                const allProducts = [];
+                for (const supplier of suppliers) {
+                    try {
+                        const productsResponse = await api.get(API_ENDPOINTS.suppliers.products(supplier._id));
+                        const products = productsResponse.data || [];
+                        products.forEach(product => {
+                            product.supplierName = supplier.name;
+                            product.supplierId = supplier._id;
+                        });
+                        allProducts.push(...products);
+                    } catch (error) {
+                        console.error(`Error loading products for supplier ${supplier._id}:`, error);
+                    }
+                }
+
+                renderAllProducts(allProducts);
+            } catch (error) {
+                showAlert(error.message, 'error');
+                document.getElementById('products-list').innerHTML = '<p class="error">Failed to load products</p>';
+            }
+        }
+
+        function renderAllProducts(products) {
+            const container = document.getElementById('products-list');
+            if (products.length === 0) {
+                container.innerHTML = '<p class="empty-state">No products found.</p>';
+                return;
+            }
+
+            container.innerHTML = products.map(product => `
+                <div class="product-card">
+                    <div class="product-header">
+                        <h4>${product.name} ${!product.isActive ? '<span class="badge badge-secondary">Inactive</span>' : ''}</h4>
+                        <p class="supplier-name"><a href="supplier-detail.html?id=${product.supplierId}">${product.supplierName}</a></p>
+                    </div>
+                    <div class="product-info">
+                        ${product.sku ? `<p><strong>SKU:</strong> ${product.sku}</p>` : ''}
+                        ${product.price ? `<p><strong>Price:</strong> ${formatCurrency(product.price)}</p>` : ''}
+                        ${product.unit ? `<p><strong>Unit:</strong> ${product.unit}</p>` : ''}
+                        ${product.category ? `<p><strong>Category:</strong> ${product.category}</p>` : ''}
+                        ${product.description ? `<p>${product.description}</p>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        loadAllProducts();
+    </script>
+</body>
+</html>
+

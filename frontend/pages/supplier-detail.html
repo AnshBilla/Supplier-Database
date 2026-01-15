@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Details - Supplier Management System</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <link rel="stylesheet" href="../assets/css/components.css">
+    <link rel="stylesheet" href="../assets/css/utilities.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h2>Supplier Management</h2>
+            <div class="nav-links">
+                <a href="../dashboard.html" class="nav-link">Dashboard</a>
+                <a href="suppliers.html" class="nav-link">Suppliers</a>
+                <a href="contacts.html" class="nav-link">Contacts</a>
+                <a href="products.html" class="nav-link">Products</a>
+                <a href="seed-data.html" class="nav-link">Seed Data</a>
+                <button onclick="logout()" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <a href="suppliers.html" class="btn btn-secondary">← Back to Suppliers</a>
+            <div>
+                <button onclick="editSupplier()" class="btn btn-primary">Edit Supplier</button>
+                <button onclick="deleteSupplier(currentSupplier?._id)" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+
+        <div id="supplier-detail" class="detail-view">
+            <p class="loading">Loading supplier details...</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('contacts')">Contacts</button>
+            <button class="tab-btn" onclick="showTab('products')">Products</button>
+        </div>
+
+        <div id="contacts-tab" class="tab-content active">
+            <div class="tab-header">
+                <h2>Contacts</h2>
+                <button onclick="showContactForm()" class="btn btn-primary">Add Contact</button>
+            </div>
+            <div id="contact-form-container" style="display: none; margin-bottom: 2rem;">
+                <div class="form-card">
+                    <h3 id="contact-form-title">Add Contact</h3>
+                    <form id="contact-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contact-firstName">First Name *</label>
+                                <input type="text" id="contact-firstName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="contact-lastName">Last Name *</label>
+                                <input type="text" id="contact-lastName" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contact-email">Email</label>
+                                <input type="email" id="contact-email">
+                            </div>
+                            <div class="form-group">
+                                <label for="contact-phone">Phone</label>
+                                <input type="tel" id="contact-phone">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="contact-position">Position</label>
+                            <input type="text" id="contact-position">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="contact-isPrimary"> Primary Contact
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Contact</button>
+                            <button type="button" onclick="hideContactForm()" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div id="contacts-list"></div>
+        </div>
+
+        <div id="products-tab" class="tab-content">
+            <div class="tab-header">
+                <h2>Products</h2>
+                <button onclick="showProductForm()" class="btn btn-primary">Add Product</button>
+            </div>
+            <div id="product-form-container" style="display: none; margin-bottom: 2rem;">
+                <div class="form-card">
+                    <h3 id="product-form-title">Add Product</h3>
+                    <form id="product-form">
+                        <div class="form-group">
+                            <label for="product-name">Product Name *</label>
+                            <input type="text" id="product-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-description">Description</label>
+                            <textarea id="product-description" rows="3"></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="product-sku">SKU</label>
+                                <input type="text" id="product-sku">
+                            </div>
+                            <div class="form-group">
+                                <label for="product-price">Price</label>
+                                <input type="number" id="product-price" step="0.01" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="product-unit">Unit</label>
+                                <input type="text" id="product-unit" placeholder="e.g., piece, kg, box">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-category">Category</label>
+                            <input type="text" id="product-category">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="product-isActive" checked> Active
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Product</button>
+                            <button type="button" onclick="hideProductForm()" class="btn btn-secondary">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div id="products-list"></div>
+        </div>
+    </main>
+
+    <script src="../assets/js/config.js"></script>
+    <script src="../assets/js/api.js"></script>
+    <script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/utils.js"></script>
+    <script src="../assets/js/suppliers.js"></script>
+    <script src="../assets/js/contacts.js"></script>
+    <script src="../assets/js/products.js"></script>
+    <script>
+        // Check authentication
+        // if (!checkAuth()) return;
+
+        // Get supplier ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const supplierId = urlParams.get('id');
+
+        if (!supplierId) {
+            window.location.href = 'suppliers.html';
+            return;
+        }
+
+        // Load supplier details
+        async function loadSupplierDetails() {
+            const supplier = await loadSupplier(supplierId);
+            if (supplier) {
+                renderSupplierDetail(supplier);
+                loadContacts(supplierId);
+                loadProducts(supplierId);
+            } else {
+                window.location.href = 'suppliers.html';
+            }
+        }
+
+        function renderSupplierDetail(supplier) {
+            const container = document.getElementById('supplier-detail');
+            container.innerHTML = `
+                <div class="detail-card">
+                    <div class="detail-header">
+                        <h1>${supplier.name}</h1>
+                        ${getStatusBadge(supplier.status)}
+                    </div>
+                    <div class="detail-body">
+                        <div class="detail-section">
+                            <h3>Contact Information</h3>
+                            ${supplier.email ? `<p><strong>Email:</strong> <a href="mailto:${supplier.email}">${supplier.email}</a></p>` : ''}
+                            ${supplier.phone ? `<p><strong>Phone:</strong> <a href="tel:${supplier.phone}">${supplier.phone}</a></p>` : ''}
+                        </div>
+                        ${supplier.address && (supplier.address.street || supplier.address.city) ? `
+                        <div class="detail-section">
+                            <h3>Address</h3>
+                            <p>${[supplier.address.street, supplier.address.city, supplier.address.state, supplier.address.zip, supplier.address.country].filter(Boolean).join(', ')}</p>
+                        </div>
+                        ` : ''}
+                        <div class="detail-section">
+                            <h3>Business Information</h3>
+                            ${supplier.taxId ? `<p><strong>Tax ID:</strong> ${supplier.taxId}</p>` : ''}
+                            ${supplier.paymentTerms ? `<p><strong>Payment Terms:</strong> ${supplier.paymentTerms}</p>` : ''}
+                        </div>
+                        ${supplier.notes ? `
+                        <div class="detail-section">
+                            <h3>Notes</h3>
+                            <p>${supplier.notes}</p>
+                        </div>
+                        ` : ''}
+                        <div class="detail-section">
+                            <p><strong>Created:</strong> ${formatDate(supplier.createdAt)}</p>
+                            <p><strong>Last Updated:</strong> ${formatDate(supplier.updatedAt)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let currentContactId = null;
+        let currentProductId = null;
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(`${tab}-tab`).classList.add('active');
+        }
+
+        function showContactForm(contact = null) {
+            currentContactId = contact ? contact._id : null;
+            const container = document.getElementById('contact-form-container');
+            const form = document.getElementById('contact-form');
+            const title = document.getElementById('contact-form-title');
+            
+            title.textContent = contact ? 'Edit Contact' : 'Add Contact';
+            container.style.display = 'block';
+            
+            if (contact) {
+                document.getElementById('contact-firstName').value = contact.firstName || '';
+                document.getElementById('contact-lastName').value = contact.lastName || '';
+                document.getElementById('contact-email').value = contact.email || '';
+                document.getElementById('contact-phone').value = contact.phone || '';
+                document.getElementById('contact-position').value = contact.position || '';
+                document.getElementById('contact-isPrimary').checked = contact.isPrimary || false;
+            } else {
+                form.reset();
+            }
+            
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideContactForm() {
+            document.getElementById('contact-form-container').style.display = 'none';
+            document.getElementById('contact-form').reset();
+            currentContactId = null;
+        }
+
+        function showProductForm(product = null) {
+            currentProductId = product ? product._id : null;
+            const container = document.getElementById('product-form-container');
+            const form = document.getElementById('product-form');
+            const title = document.getElementById('product-form-title');
+            
+            title.textContent = product ? 'Edit Product' : 'Add Product';
+            container.style.display = 'block';
+            
+            if (product) {
+                document.getElementById('product-name').value = product.name || '';
+                document.getElementById('product-description').value = product.description || '';
+                document.getElementById('product-sku').value = product.sku || '';
+                document.getElementById('product-price').value = product.price || '';
+                document.getElementById('product-unit').value = product.unit || '';
+                document.getElementById('product-category').value = product.category || '';
+                document.getElementById('product-isActive').checked = product.isActive !== false;
+            } else {
+                form.reset();
+                document.getElementById('product-isActive').checked = true;
+            }
+            
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideProductForm() {
+            document.getElementById('product-form-container').style.display = 'none';
+            document.getElementById('product-form').reset();
+            currentProductId = null;
+        }
+
+        // Contact form submission
+        document.getElementById('contact-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const contactData = {
+                firstName: document.getElementById('contact-firstName').value,
+                lastName: document.getElementById('contact-lastName').value,
+                email: document.getElementById('contact-email').value,
+                phone: document.getElementById('contact-phone').value,
+                position: document.getElementById('contact-position').value,
+                isPrimary: document.getElementById('contact-isPrimary').checked
+            };
+
+            const result = await saveContact(contactData, currentContactId);
+            if (result.success) {
+                hideContactForm();
+            }
+        });
+
+        // Product form submission
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const productData = {
+                name: document.getElementById('product-name').value,
+                description: document.getElementById('product-description').value,
+                sku: document.getElementById('product-sku').value,
+                price: document.getElementById('product-price').value ? parseFloat(document.getElementById('product-price').value) : null,
+                unit: document.getElementById('product-unit').value,
+                category: document.getElementById('product-category').value,
+                isActive: document.getElementById('product-isActive').checked
+            };
+
+            const result = await saveProduct(productData, currentProductId);
+            if (result.success) {
+                hideProductForm();
+            }
+        });
+
+        function editSupplier() {
+            window.location.href = `supplier-form.html?id=${supplierId}`;
+        }
+
+        function deleteSupplier(id) {
+            if (!id) return;
+            if (confirmDelete('Are you sure you want to delete this supplier? This will also delete all associated contacts and products.')) {
+                window.deleteSupplier(id).then(() => {
+                    window.location.href = 'suppliers.html';
+                });
+            }
+        }
+
+        // Make edit functions available
+        window.editContact = async (id) => {
+            const contact = await loadContact(id);
+            if (contact) {
+                showContactForm(contact);
+            }
+        };
+
+        window.editProduct = async (id) => {
+            const product = await loadProduct(id);
+            if (product) {
+                showProductForm(product);
+            }
+        };
+
+        loadSupplierDetails();
+    </script>
+</body>
+</html>
+
